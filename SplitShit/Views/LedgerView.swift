@@ -42,7 +42,7 @@ struct LedgerView: View {
         }
         .sheet(item: $viewModel.newTransaction) { transaction in
             NavigationStack {
-                EditTransactionView(transaction: transaction, saveAction: viewModel.saveTransaction, cancelAction: viewModel.cancel)
+                EditTransactionView(transaction: transaction, people: viewModel.people, saveAction: viewModel.saveTransaction, cancelAction: viewModel.cancel)
             }
         }
     }
