@@ -29,9 +29,8 @@ struct EditLedgerView: View {
     }
 }
 
-
-//#Preview {
+// #Preview {
 //    NavigationStack {
 //        EditLedgerView(ledger: Ledger.Draft(), saveAction: {_ in }, cancelAction: {})
 //    }
-//}
+// }

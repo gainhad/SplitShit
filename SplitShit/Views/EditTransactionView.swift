@@ -5,15 +5,15 @@
 //  Created by Hadley Gaines on 11/27/26.
 //
 
-import SwiftUI
 import SQLiteData
+import SwiftUI
 
 struct EditTransactionView: View {
     @Dependency(\.defaultDatabase) var database
     @State var transaction: Transaction.Draft
     let saveAction: (Transaction.Draft) -> Void
     let cancelAction: () -> Void
- 
+
     var body: some View {
         Form {
             TextField("Label", text: $transaction.label)
@@ -32,8 +32,8 @@ private var previewTransaction: Transaction.Draft {
     Transaction.Draft(ledgerId: 1, paidBy: 1)
 }
 
-#Preview(traits: .dependencies { $0.defaultDatabase = try appDatabase()}) {
+#Preview(traits: .dependencies { $0.defaultDatabase = try appDatabase() }) {
     NavigationStack {
-        EditTransactionView(transaction: previewTransaction, saveAction: {_ in}, cancelAction: {})
+        EditTransactionView(transaction: previewTransaction, saveAction: { _ in }, cancelAction: {})
     }
 }

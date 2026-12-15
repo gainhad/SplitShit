@@ -5,23 +5,22 @@
 //  Created by Hadley Gaines on 11/23/26.
 //
 
-import SwiftUI
 import SQLiteData
+import SwiftUI
 
 struct HomeView: View {
     @Dependency(\.defaultDatabase) var database
     @FetchAll var ledgers: [Ledger]
     @State var newLedger: Ledger.Draft?
-    
+
     var body: some View {
-        
         List(ledgers) { ledger in
             NavigationLink(ledger.name) {
                 LedgerView(ledger: ledgers.first!)
             }
         }
         .navigationTitle("Ledgers")
-        .toolbar() {
+        .toolbar {
             Button("New") {
                 newLedger = Ledger.Draft()
             }
@@ -32,19 +31,19 @@ struct HomeView: View {
             }
         }
     }
-    
-    private func create(ledger: Ledger.Draft) -> Void {
+
+    private func create(ledger: Ledger.Draft) {
         try! database.write { db in
             try Ledger.insert { ledger }.execute(db)
         }
         newLedger = nil
     }
-    
-    private func cancel() -> Void {
+
+    private func cancel() {
         newLedger = nil
     }
 }
 
-#Preview(traits: .dependencies { $0.defaultDatabase = try appDatabase()}) {
+#Preview(traits: .dependencies { $0.defaultDatabase = try appDatabase() }) {
     HomeView()
 }
