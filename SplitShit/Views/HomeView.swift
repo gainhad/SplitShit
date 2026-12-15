@@ -17,7 +17,7 @@ struct HomeView: View {
         
         List(ledgers) { ledger in
             NavigationLink(ledger.name) {
-                LedgerView()
+                LedgerView(ledger: ledgers.first!)
             }
         }
         .navigationTitle("Ledgers")

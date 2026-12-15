@@ -4,18 +4,22 @@
 //
 //  Created by Hadley Gaines on 11/29/26.
 //
-import SwiftUI
 import SQLiteData
+import SwiftUI
 
 extension LedgerView {
     @Observable
     class ViewModel {
-        @ObservationIgnored @FetchOne var ledger: Ledger
-        @ObservationIgnored @FetchAll var transactions: [Transaction]
-        @ObservationIgnored @FetchAll var people: [Person]
-        
-        
-        
+        @ObservationIgnored @Dependency(\.defaultDatabase)
+        var database
+        @ObservationIgnored @FetchOne
+        var ledger: Ledger
+        @ObservationIgnored @FetchAll
+        var transactions: [Transaction]
+        @ObservationIgnored @FetchAll
+        var people: [Person]
+        var newTransaction: Transaction.Draft?
+
         init(ledger: Ledger) {
             _ledger = FetchOne(wrappedValue: ledger)
             _transactions = FetchAll(Transaction.where { transaction in
@@ -25,16 +29,35 @@ extension LedgerView {
                 person.ledgerId.eq(ledger.id)
             })
         }
-        
-        private func saveTransaction(transaction: Transaction.Draft) -> Void {
+
+        func saveTransaction(transaction: Transaction.Draft) {
             try! database.write { db in
-                try Transaction.insert { transaction } .execute(db)
+                try Transaction.insert { transaction }.execute(db)
             }
             newTransaction = nil
         }
-        
-        private func cancel() -> Void {
+
+        func cancel() {
             newTransaction = nil
+        }
+
+        func calculateShares() -> [Person.ID: Int] {
+            let total = transactions.reduce(0) { totalSoFar, transaction in
+                totalSoFar + transaction.amount
+            }
+
+            let expectedSharePerPerson = total / people.count
+
+            var shares = people.reduce(into: [:]) { shares, person in
+                shares[person.id] = expectedSharePerPerson
+            }
+
+            for transaction in transactions {
+                let person = transaction.paidBy
+                shares[person]! -= transaction.amount
+            }
+
+            return shares
         }
     }
 }

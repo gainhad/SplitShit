@@ -5,70 +5,55 @@
 //  Created by Hadley Gaines on 11/23/26.
 //
 
-import SwiftUI
 import SQLiteData
+import SwiftUI
 
 struct LedgerView: View {
-    @Dependency(\.defaultDatabase) var database
-    @FetchOne(Ledger.find(1))
-    var ledger: Ledger!
-    @FetchAll var transactions: [Transaction]
-    @FetchAll var people: [Person]
-    @State var newTransaction: Transaction.Draft?
-    
-    init() {
-        _transactions = FetchAll(Transaction.where { transaction in
-            transaction.ledgerId.eq(ledger.id)
-        })
-        _people = FetchAll(Person.where { person in
-            person.ledgerId.eq(ledger.id)
-        })
+    let ledger: Ledger
+    @State var viewModel: ViewModel
+
+    init(ledger: Ledger) {
+        self.ledger = ledger
+        _viewModel = State(initialValue: ViewModel(ledger: ledger))
     }
-    
+
     var body: some View {
         VStack(spacing: .zero) {
             List {
                 Section("People") {
-                    ForEach(people) { person in
-                        Text(person.name)
+                    ForEach(viewModel.people) { person in
+                        Text("\(person.name) ($\(viewModel.calculateShares()[person.id]! / 100))")
                     }
                 }
                 Section("Tranasctions") {
-                    ForEach(transactions) { transaction in
-                        Text("$\(transaction.amount / 100) - \(transaction.label), paid by \(people.first(where: {$0.id == transaction.paidBy })!.name)")
+                    ForEach(viewModel.transactions) { transaction in
+                        Text("$\(transaction.amount / 100) - \(transaction.label), paid by \(viewModel.people.first(where: { $0.id == transaction.paidBy })!.name)")
                     }
                 }
             }
         }
-        .navigationTitle(ledger.name)
+        .navigationTitle(viewModel.ledger.name)
         .toolbar {
             ToolbarItem {
                 Button("New") {
-                    newTransaction = Transaction.Draft(ledgerId: ledger.id, paidBy: 1)
+                    viewModel.newTransaction = Transaction.Draft(ledgerId: ledger.id, paidBy: 1)
                 }
             }
         }
-        .sheet(item: $newTransaction) { transaction in
+        .sheet(item: $viewModel.newTransaction) { transaction in
             NavigationStack {
-                EditTransactionView(transaction: transaction, saveAction: saveTransaction, cancelAction: cancel)
+                EditTransactionView(transaction: transaction, saveAction: viewModel.saveTransaction, cancelAction: viewModel.cancel)
             }
         }
     }
-    
-    private func saveTransaction(transaction: Transaction.Draft) -> Void {
-        try! database.write { db in
-            try Transaction.insert { transaction } .execute(db)
-        }
-        newTransaction = nil
-    }
-    
-    private func cancel() -> Void {
-        newTransaction = nil
-    }
 }
 
-#Preview(traits: .dependencies { $0.defaultDatabase = try appDatabase()}) {
+#Preview(traits: .dependencies { $0.defaultDatabase = try appDatabase() }) {
+    @Dependency(\.defaultDatabase) var database
+    let ledger = try! database.read { db in
+        try Ledger.find(1).fetchOne(db)
+    }
     NavigationStack {
-        LedgerView()
+        LedgerView(ledger: ledger!)
     }
 }
